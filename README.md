@@ -2,6 +2,8 @@
 
 **What can you *really* exit with?** ExitGuard is an agent that audits long-tail Solana token positions and answers the question a price chart cannot: *if I sell this bag now, how many dollars actually come out?*
 
+**🟢 Live demo (no install, works on phone): https://bgbug22.github.io/exitguard/** — the real dashboard replaying captured audits (snapshot data, timestamped; run locally for live data).
+
 **▶ Demo video (2 min): https://youtu.be/fXBSAFK2MeA**
 
 > **Powered by CoinGecko API** — all market, pool, holder and trade data: *Data by Coingecko API*.
@@ -90,6 +92,10 @@ A minimal client that performs the handshake, lists the tools and calls one is i
 ```bash
 node examples/mcp-client.mjs <MINT> <TOKENS>
 ```
+
+### Hosted snapshot demo (GitHub Pages)
+
+https://bgbug22.github.io/exitguard/ is the same dashboard (`web/index.html`) built by `node scripts/build-demo.mjs` into `docs/index.html`. Instead of calling the server it replays real ExitGuard responses saved in `docs/demo-data/*.json` (four token audits and one wallet audit, each with its original fetch timestamps and evidence links). The hosted page makes no CoinGecko calls and contains no API key; a banner states the capture time. To audit any other mint or wallet, run ExitGuard locally with your own key.
 
 ### Tests
 

@@ -25,7 +25,17 @@
 - Demo video (2:09, 1280x720, H.264, no audio, on-screen captions) is kept outside the repo.
 - Public repo: https://github.com/BGBug22/exitguard
 
+## 2026-12-06 — Stage 4 (direct pro-api test, hosted snapshot demo)
+- Direct test against `https://pro-api.coingecko.com/api/v3` (no local relay; the app itself sent the `x-cg-pro-api-key` header), 2026-12-05 18:15 UTC:
+  `npm test` 30/30; `npm run smoke` 8/8 (trending, 2 token audits, text output, whale-shock + split-exit, wallet incl. native SOL, MCP, web server);
+  all 5 MCP tools called one by one: 5/5; `/ping` and `/key` 200. No code change was needed.
+- Hosted demo: `scripts/build-demo.mjs` builds `docs/index.html` from `web/index.html` + `docs/demo-data/*.json`
+  (audits of BB84, QI, ACT, STONK and one wallet, captured 2026-12-05 18:16 UTC through the running web server). The dashboard got one hook
+  (`window.EXITGUARD_DEMO`) so the static page replays snapshots; the hosted page makes no API calls and holds no key.
+- Headless check of the demo (1280x720 and 390x844): 4 examples + quick picks + wallet render, no horizontal overflow, unknown mint shows a
+  "run locally" message.
+
 ## Not done / to decide
 - Superteam Earn submission (deadline 15 Dec 23:59 UTC); video upload to a public host.
-- Not tested on a real phone; not tested by a third party with their own key against pro-api directly.
+- Not tested on a real phone; not yet run by a third party with their own key.
 - Ideas: per-DEX fee table, CLMM-aware depth from OHLCV/trades, holder-change trend from holders_chart, alerts.

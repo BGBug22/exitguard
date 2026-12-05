@@ -180,6 +180,8 @@ const src = (ids) => (ids && ids.length ? h('span', { class: 'src' }, 'sources '
 const bandColor = (b) => ({ liquid: 'var(--good)', caution: 'var(--warn)', high: '#ff8a4c', trap: 'var(--bad)' }[b] || 'var(--muted)');
 
 async function api(path) {
+  // Hosted snapshot demo (docs/index.html) replays captured responses instead of calling the server.
+  if (typeof window.EXITGUARD_DEMO === 'function') return window.EXITGUARD_DEMO(path);
   const res = await fetch(path, { headers: { accept: 'application/json' } });
   const json = await res.json().catch(() => ({ error: 'Bad response from server' }));
   if (!res.ok) throw new Error(json.error || 'Request failed (' + res.status + ')');
@@ -335,7 +337,7 @@ async function runWallet() {
 }
 
 function pickChip(t) {
-  return h('button', { class: 'chip', title: t.name + ' · pool ' + usd0(t.pool_reserve_usd), onclick: () => { $('mint').value = t.mint; $('amount').focus(); } }, h('b', {}, t.symbol), ' ' + usd0(t.pool_reserve_usd) + ' pool');
+  return h('button', { class: 'chip', title: t.name + ' · pool ' + usd0(t.pool_reserve_usd), onclick: () => { $('mint').value = t.mint; if (t.amount) $('amount').value = t.amount; $('amount').focus(); } }, h('b', {}, t.symbol), ' ' + usd0(t.pool_reserve_usd) + ' pool');
 }
 async function loadPicks() {
   try {
