@@ -1,0 +1,16 @@
+{
+  "name": "exitguard",
+  "version": "0.1.0",
+  "description": "ExitGuard — an agent that audits the real exit value of long-tail Solana tokens: Paper Value vs Realizable Exit Value, Whale-Shock stress test and Split-Exit plan. Powered by CoinGecko API.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "exitguard": "bin/exitguard.js" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node bin/exitguard.js serve",
+    "mcp": "node bin/exitguard.js mcp",
+    "test": "node --test",
+    "smoke": "node scripts/smoke.mjs",
+    "scan": "node scripts/scan-secrets.mjs"
+  }
+}

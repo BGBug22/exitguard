@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ExitGuard — what can you really exit with?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238bd450'/%3E%3C/svg%3E">
+<meta name="description" content="ExitGuard audits the real exit value of long-tail Solana tokens. Powered by CoinGecko API.">
+<style>
+:root{
+  --bg:#0b0f14;--panel:#121923;--panel2:#18212d;--line:#243040;--text:#e8eef5;--muted:#8fa1b5;
+  --accent:#8bd450;--accent2:#4cc3ff;--warn:#ffb648;--bad:#ff5d6c;--good:#5fe3a1;--radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-16px -14px 12px;padding:10px 14px;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+@media(max-width:480px){.brand p{display:none}.logo{width:32px;height:32px;font-size:15px;border-radius:9px}.brand h1{font-size:17px}.badge{font-size:11px;padding:5px 9px}}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),#2e9c6a);display:grid;place-items:center;color:#07130b;font-weight:800;font-size:18px}
+.brand h1{font-size:19px;margin:0;letter-spacing:.2px}
+.brand p{margin:0;color:var(--muted);font-size:12.5px}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #2f4a22;background:#13200f;color:#b6ec8c;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px;letter-spacing:.3px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card h2 small{color:var(--muted);font-weight:500;font-size:12px}
+.tabs{display:flex;gap:6px;background:var(--panel2);padding:4px;border-radius:12px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:10px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer;min-height:42px}
+.tabs button.on{background:#223043;color:var(--text)}
+label{display:block;color:var(--muted);font-size:12.5px;margin:10px 0 5px}
+input,select{width:100%;background:#0d131b;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:12px;font:inherit;font-size:16px;min-height:46px}
+input:focus{outline:2px solid var(--accent2);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr;gap:10px}
+.btn{border:0;border-radius:12px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:48px;width:100%}
+.btn.primary{background:var(--accent);color:#08140a}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:wait}
+.actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:38px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip b{color:var(--accent)}
+.chip.ex{border-color:#35521f;background:#142110}
+.hint{color:var(--muted);font-size:12.5px;margin-top:8px}
+.err{background:#2a1418;border:1px solid #5a2630;color:#ffb3bb;border-radius:12px;padding:12px;margin-bottom:14px;display:none;overflow-wrap:anywhere}
+.loading{display:none;color:var(--muted);padding:6px 2px 14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.tok{display:flex;gap:12px;align-items:center;min-width:0}
+.tok img{width:44px;height:44px;border-radius:50%;background:#0d131b;flex:none;object-fit:cover}
+.tok .nm{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.kv div{background:var(--panel2);border-radius:11px;padding:9px 10px;min-width:0}
+.kv span{display:block;color:var(--muted);font-size:11.5px}
+.kv b{font-size:14px;overflow-wrap:anywhere}
+.hero{display:grid;grid-template-columns:1fr;gap:14px}
+.bars .lbl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:4px}
+.bars .lbl b{color:var(--text);font-size:16px}
+.bar{height:14px;background:#0d131b;border-radius:8px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;border-radius:8px}
+.bar .p{background:linear-gradient(90deg,#4d5f76,#7a8da6)}
+.bar .r{background:linear-gradient(90deg,#2e9c6a,var(--accent))}
+.hair{font-size:13.5px}.hair b{font-size:20px}
+.score{display:flex;gap:14px;align-items:center}
+.ring{--v:0;--c:var(--good);width:108px;height:108px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),#1b2633 0)}
+.ring div{width:84px;height:84px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;line-height:1.05}
+.ring b{font-size:30px}.ring small{display:block;color:var(--muted);font-size:10.5px}
+.band{font-weight:800;font-size:17px}
+.comp{margin-top:10px}
+.comp .c{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.comp .c .d{grid-column:1/-1;color:var(--muted);font-size:12px}
+.mini{height:6px;background:#0d131b;border-radius:4px;overflow:hidden;grid-column:1/-1}
+.mini i{display:block;height:100%;background:var(--warn)}
+.scn{display:grid;grid-template-columns:1fr;gap:8px}
+.scn .s{background:var(--panel2);border-radius:12px;padding:11px 12px}
+.scn .s .t{font-weight:700;font-size:13.5px;margin-bottom:4px}
+.scn .s .g{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.scn .s .g b{color:var(--text)}
+.neg{color:var(--bad)!important}.pos{color:var(--good)!important}.wrn{color:var(--warn)!important}
+.tblw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:420px}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.cmp div{background:var(--panel2);border-radius:12px;padding:10px}
+.cmp span{display:block;color:var(--muted);font-size:11.5px}.cmp b{font-size:16px}
+.ev{font-size:12.5px;border-top:1px solid var(--line);padding:9px 0}
+.ev .id{display:inline-block;background:#1d2a3a;border-radius:6px;padding:1px 6px;font-weight:700;margin-right:6px;font-size:11.5px}
+.ev .u{display:block;margin-top:3px}
+.ev .lk a{margin-right:10px;white-space:nowrap}
+.src{color:var(--muted);font-size:11px;font-weight:500}
+.warnbox{background:#2a2110;border:1px solid #5a4620;color:#ffd99a;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.warnbox ul{margin:4px 0 0 18px;padding:0}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px}
+footer .attr{color:#b6ec8c;font-weight:700;font-size:13px}
+.pos-card{border-left:3px solid var(--line)}
+details summary{cursor:pointer;color:var(--accent2);font-size:13px;padding:6px 0;min-height:36px}
+#results{display:none}
+@media(min-width:720px){
+  .row{grid-template-columns:2fr 1fr}.actions{grid-template-columns:1fr 1fr}.hero{grid-template-columns:1.2fr 1fr}
+  .scn{grid-template-columns:repeat(3,1fr)}.kv{grid-template-columns:repeat(4,minmax(0,1fr))}.cmp{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">EG</div>
+      <div><h1>ExitGuard</h1><p>What can you <b>really</b> exit with?</p></div>
+    </div>
+    <a class="badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer"><i></i>Powered by CoinGecko API</a>
+  </header>
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button id="tabToken" class="on" role="tab">Token position</button>
+      <button id="tabWallet" role="tab">Wallet (read-only)</button>
+    </div>
+    <div id="paneToken">
+      <div class="row">
+        <div><label for="mint">Solana token mint</label><input id="mint" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 4nudep46…Lbypump"></div>
+        <div><label for="amount">Tokens you hold</label><input id="amount" inputmode="decimal" autocomplete="off" placeholder="e.g. 1000000"></div>
+      </div>
+      <label>1-click real examples <span class="src">· $10,000 paper positions in live trending long-tail tokens</span></label>
+      <div class="chips" id="examples"><span class="hint">Loading live examples…</span></div>
+      <label>Quick pick <span class="src">· CoinGecko trending pools &amp; megafilter (thin liquidity)</span></label>
+      <div class="chips" id="picks"><span class="hint">Loading…</span></div>
+      <div class="actions"><button class="btn primary" id="runToken">Audit exit value</button></div>
+    </div>
+    <div id="paneWallet" style="display:none">
+      <label for="wallet">Solana wallet address</label>
+      <input id="wallet" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste a public wallet address">
+      <label for="top">Positions to deep-audit</label>
+      <select id="top"><option value="3">3 largest</option><option value="5" selected>5 largest</option><option value="10">10 largest</option></select>
+      <div class="hint">Read-only: native SOL and SPL balances are read from Solana RPC. ExitGuard never asks you to connect, sign or share keys.</div>
+      <div class="actions"><button class="btn primary" id="runWallet">Audit wallet</button></div>
+    </div>
+  </section>
+
+  <div class="err" id="err"></div>
+  <div class="loading" id="loading"><span class="spin"></span><span id="loadingText">Fetching live data…</span></div>
+  <div id="results"></div>
+
+  <footer>
+    <div class="attr">Data by CoinGecko API</div>
+    <div>Live quotes by Jupiter · wallet balances via Solana RPC · explorer links to Solscan</div>
+    <div style="margin-top:6px">Estimates from live market data and a constant-product model. Not financial advice. Read-only: no keys, no signatures.</div>
+  </footer>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const NA = 'unavailable';
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k === 'href') { if (/^https:\/\//.test(v)) { el.href = v; el.target = '_blank'; el.rel = 'noopener noreferrer'; } }
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+const usd = (v) => (v === null || v === undefined ? NA : '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const usd0 = (v) => (v === null || v === undefined ? NA : '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }));
+const pct = (v) => (v === null || v === undefined ? NA : v + '%');
+const num = (v, dp = 2) => (v === null || v === undefined ? NA : Number(v).toLocaleString('en-US', { maximumFractionDigits: dp }));
+const price = (v) => (v === null || v === undefined ? NA : '$' + (v >= 1 ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 }) : Number(v).toPrecision(4)));
+const mins = (m) => (m === null || m === undefined ? NA : m >= 120 ? (m / 60).toFixed(1) + ' h' : m + ' min');
+const short = (a) => (a ? a.slice(0, 4) + '…' + a.slice(-4) : '');
+const src = (ids) => (ids && ids.length ? h('span', { class: 'src' }, 'sources ' + ids.join(' · ')) : null);
+const bandColor = (b) => ({ liquid: 'var(--good)', caution: 'var(--warn)', high: '#ff8a4c', trap: 'var(--bad)' }[b] || 'var(--muted)');
+
+async function api(path) {
+  const res = await fetch(path, { headers: { accept: 'application/json' } });
+  const json = await res.json().catch(() => ({ error: 'Bad response from server' }));
+  if (!res.ok) throw new Error(json.error || 'Request failed (' + res.status + ')');
+  return json;
+}
+function busy(on, text) {
+  $('loading').style.display = on ? 'block' : 'none';
+  if (text) $('loadingText').textContent = text;
+  for (const b of document.querySelectorAll('.btn,.chip')) b.disabled = on;
+}
+function showError(msg) { const e = $('err'); e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
+
+function evidenceCard(items, title) {
+  return h('section', { class: 'card' },
+    h('h2', {}, title || 'Evidence', h('small', {}, 'every figure above traces to one of these calls')),
+    items.map((e) => h('div', { class: 'ev' },
+      h('span', { class: 'id' }, e.id), h('b', {}, e.source), ' — ' + e.what,
+      h('span', { class: 'u mono' }, e.endpoint + ' · fetched ' + e.fetched_at + (e.slot ? ' · slot ' + e.slot : '')),
+      h('span', { class: 'u mono' }, e.api_url),
+      h('span', { class: 'u lk' }, Object.entries(e.links || {}).map(([k, v]) => h('a', { href: v }, k.replace(/_/g, ' ') + ' ↗'))))));
+}
+
+function auditView(r) {
+  const t = r.token, e = r.exit, s = r.trap_score, w = r.whale_shock, p = r.split_exit, q = r.liquidity;
+  const out = [];
+  if (r.warnings && r.warnings.length) out.push(h('div', { class: 'warnbox' }, h('b', {}, 'Heads-up'), h('ul', {}, r.warnings.map((x) => h('li', {}, x)))));
+
+  out.push(h('section', { class: 'card' },
+    h('div', { class: 'tok' },
+      t.image_url ? h('img', { src: t.image_url, alt: '', referrerpolicy: 'no-referrer', onerror: (ev) => { ev.target.style.display = 'none'; } }) : h('div', { class: 'logo' }, (t.symbol || '?').slice(0, 2)),
+      h('div', { style: 'min-width:0' }, h('div', { class: 'nm' }, t.name + ' (' + t.symbol + ')'), h('div', { class: 'mono' }, t.mint),
+        h('div', { class: 'lk', style: 'font-size:12.5px' }, h('a', { href: t.links.solscan }, 'Solscan ↗'), ' ', h('a', { href: t.links.geckoterminal }, 'GeckoTerminal ↗')))),
+    h('div', { class: 'kv' },
+      h('div', {}, h('span', {}, 'Price'), h('b', {}, price(t.price_usd))),
+      h('div', {}, h('span', {}, 'FDV'), h('b', {}, usd0(t.fdv_usd))),
+      h('div', {}, h('span', {}, '24h volume'), h('b', {}, usd0(t.volume_24h_usd))),
+      h('div', {}, h('span', {}, 'Holders'), h('b', {}, num(t.holders_count, 0))),
+      h('div', {}, h('span', {}, 'Top-10 holders'), h('b', {}, pct(t.top10_holders_pct))),
+      h('div', {}, h('span', {}, 'Mint authority'), h('b', {}, t.mint_authority ?? NA)),
+      h('div', {}, h('span', {}, 'Freeze authority'), h('b', {}, t.freeze_authority ?? NA)),
+      h('div', {}, h('span', {}, 'GT score'), h('b', {}, t.gt_score ?? NA))),
+    h('div', { style: 'margin-top:8px' }, src(t.sources))));
+
+  const ratio = e.paper_value_usd > 0 && e.realizable_exit_usd !== null ? Math.max(0, Math.min(100, (e.realizable_exit_usd / e.paper_value_usd) * 100)) : 0;
+  out.push(h('section', { class: 'card' },
+    h('h2', {}, 'Paper value vs realizable exit', h('small', {}, num(e.amount_tokens, 6) + ' ' + t.symbol)),
+    h('div', { class: 'hero' },
+      h('div', { class: 'bars' },
+        h('div', { class: 'lbl' }, h('span', {}, 'Paper value (price × amount)'), h('b', {}, usd(e.paper_value_usd))),
+        h('div', { class: 'bar' }, h('i', { class: 'p', style: 'width:100%' })),
+        h('div', { class: 'lbl' }, h('span', {}, 'Realizable exit · ' + (e.method === 'jupiter_live_quote' ? 'live Jupiter quote' : 'AMM model fallback')), h('b', {}, usd(e.realizable_exit_usd))),
+        h('div', { class: 'bar' }, h('i', { class: 'r', style: 'width:' + ratio + '%' })),
+        h('div', { class: 'hair' }, 'You leave ', h('b', { class: e.haircut_pct > 5 ? 'neg' : '' }, usd(e.haircut_usd)), ' on the table (', h('b', { class: e.haircut_pct > 5 ? 'neg' : '' }, pct(e.haircut_pct)), ')'),
+        h('div', { class: 'hint' },
+          e.jupiter.available ? 'Route: ' + (e.jupiter.route.join(' → ') || 'n/a') + ' · price impact ' + pct(e.jupiter.price_impact_pct) : 'Jupiter quote ' + NA + ' (' + e.jupiter.reason + ')',
+          h('br'), 'AMM cross-check: ', e.amm_model.available ? usd(e.amm_model.out_usd) + ' (gap vs quote ' + pct(e.model_vs_quote_gap_pct) + ')' : NA + ' (' + e.amm_model.reason + ')'),
+        src(e.sources)),
+      h('div', {},
+        h('div', { class: 'score' },
+          h('div', { class: 'ring', style: '--v:' + (s.score ?? 0) + ';--c:' + bandColor(s.band) }, h('div', {}, h('span', {}, h('b', {}, s.score ?? '–'), h('small', {}, 'of 100')))),
+          h('div', {}, h('div', { class: 'src' }, 'ILLIQUIDITY TRAP SCORE'), h('div', { class: 'band', style: 'color:' + bandColor(s.band) }, s.band_label), s.partial ? h('div', { class: 'hint' }, 'Partial: some inputs ' + NA) : null)),
+        h('div', { class: 'comp' }, s.components.map((c) => h('div', { class: 'c' },
+          h('span', {}, c.label), h('b', {}, c.available ? c.points + ' / ' + c.weight : NA),
+          h('div', { class: 'mini' }, h('i', { style: 'width:' + (c.available ? (c.points / c.weight) * 100 : 0) + '%' })),
+          h('span', { class: 'd' }, c.available ? num(c.value) + ' ' + c.unit + ' · ' + c.formula : 'input ' + NA)))),
+        src(s.sources)))));
+
+  out.push(h('section', { class: 'card' },
+    h('h2', {}, 'Whale-Shock stress test', h('small', {}, 'if the biggest holders sell before you')),
+    !w.available ? h('div', { class: 'hint' }, NA + ' — ' + w.reason) : [
+      h('div', { class: 'hint', style: 'margin:0 0 10px' }, 'Your exit now (model): ', h('b', { style: 'color:var(--text)' }, usd(w.user_exit_now_usd))),
+      h('div', { class: 'scn' }, w.scenarios.map((sc) => h('div', { class: 's' },
+        h('div', { class: 't' }, sc.label),
+        h('div', { class: 'g' }, h('span', {}, 'They hold'), h('b', {}, pct(sc.whale_supply_pct) + ' of supply')),
+        h('div', { class: 'g' }, h('span', {}, 'Price'), h('b', { class: 'neg' }, '−' + pct(sc.price_drop_pct))),
+        h('div', { class: 'g' }, h('span', {}, 'Your exit after'), h('b', {}, usd(sc.user_exit_after_usd))),
+        h('div', { class: 'g' }, h('span', {}, 'vs now'), h('b', { class: 'neg' }, '−' + pct(sc.user_loss_vs_now_pct)))))),
+      h('details', {}, h('summary', {}, 'Holders used (' + w.whales.length + ') and excluded (' + w.excluded_holders.length + ')'),
+        h('div', { class: 'tblw' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Holder'), h('th', {}, 'Supply'), h('th', {}, 'Value'), h('th', {}, 'Note'))),
+          h('tbody', {},
+            w.whales.map((x) => h('tr', {}, h('td', {}, h('a', { href: x.solscan }, '#' + x.rank + ' ' + short(x.address))), h('td', {}, pct(x.supply_pct)), h('td', {}, usd0(x.value_usd)), h('td', {}, x.label || 'counted'))),
+            w.excluded_holders.map((x) => h('tr', {}, h('td', {}, h('a', { href: x.solscan }, '#' + x.rank + ' ' + short(x.address))), h('td', {}, pct(x.supply_pct)), h('td', {}, '—'), h('td', {}, 'excluded: ' + x.reason))))))),
+      h('div', { class: 'hint' }, w.note), src(w.sources)]));
+
+  out.push(h('section', { class: 'card' },
+    h('h2', {}, 'Split-Exit plan', h('small', {}, 'sized to pool depth, paced by real trading flow')),
+    !p.available ? h('div', { class: 'hint' }, NA + ' — ' + p.reason)
+    : p.single_exit_is_fine ? h('div', {}, 'A single sale stays within ' + p.impact_target_pct + '% price impact — no split needed. Expected ', h('b', {}, usd(p.single_exit_usd)), '.', h('div', {}, src(p.sources)))
+    : [
+      h('div', {}, h('b', {}, p.chunks + ' chunks'), ' of ' + num(p.chunk_tokens) + ' ' + t.symbol + ' (~' + usd(p.chunk_paper_usd) + ' each), one every ', h('b', {}, mins(p.interval_minutes)), ' · total ', h('b', {}, mins(p.total_duration_minutes))),
+      h('div', { class: 'cmp' },
+        h('div', {}, h('span', {}, 'Sell at once'), h('b', {}, usd(p.single_exit_usd)), h('span', {}, 'impact ' + pct(p.single_exit_impact_pct))),
+        h('div', {}, h('span', {}, 'Split · best case'), h('b', { class: 'pos' }, usd(p.split_exit_best_case_usd)), h('span', {}, '+' + usd(p.expected_saving_usd))),
+        h('div', {}, h('span', {}, 'Split · worst case'), h('b', {}, usd(p.split_exit_worst_case_usd)), h('span', {}, 'no pool recovery')),
+        h('div', {}, h('span', {}, 'Live quote × ' + p.chunks), h('b', {}, p.chunk_live_quote && p.chunk_live_quote.available ? usd(p.chunk_live_quote.all_chunks_at_this_quote_usd) : NA), h('span', {}, p.chunk_live_quote && p.chunk_live_quote.available ? '1 chunk = ' + usd(p.chunk_live_quote.out_usd) : 'Jupiter chunk quote'))),
+      p.flow ? h('div', { class: 'hint' }, 'Flow: ' + usd(p.pace_usd_per_min) + '/min pace · median trade ' + usd(p.flow.median_trade_usd) + ' · sells ' + pct(p.flow.sell_share_pct) + ' of recent volume · position = ' + pct(p.position_pct_of_24h_volume) + ' of 24h volume' + (p.impact_target_met ? '' : ' · impact target not reachable in 24 chunks')) : null,
+      h('details', {}, h('summary', {}, 'Schedule & assumptions'),
+        h('div', { class: 'tblw' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Chunk'), h('th', {}, 'At'), h('th', {}, 'Tokens'), h('th', {}, 'Expected'), h('th', {}, 'Impact'))),
+          h('tbody', {}, p.schedule.map((c) => h('tr', {}, h('td', {}, '#' + c.chunk), h('td', {}, c.at_minute === null ? NA : '+' + mins(c.at_minute)), h('td', {}, num(c.tokens)), h('td', {}, usd(c.expected_usd)), h('td', {}, pct(c.impact_pct))))))),
+        h('ul', { class: 'hint' }, p.assumptions.map((a) => h('li', {}, a)))),
+      src(p.sources)]));
+
+  out.push(h('section', { class: 'card' },
+    h('h2', {}, 'Exit liquidity', h('small', {}, usd0(q.exit_reserve_usd) + ' in ' + q.exit_grade_pools + ' exit-grade pool(s) · ' + q.pools_seen + ' seen')),
+    h('div', { class: 'tblw' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Pool'), h('th', {}, 'DEX'), h('th', {}, 'Reserve'), h('th', {}, '24h vol'), h('th', {}, 'Exit-grade'))),
+      h('tbody', {}, q.pools.map((x) => h('tr', {}, h('td', {}, h('a', { href: x.links.geckoterminal }, x.name)), h('td', {}, x.dex || NA), h('td', {}, usd0(x.reserve_usd)), h('td', {}, usd0(x.volume_24h_usd)), h('td', {}, x.exit_grade ? '✓ ' + x.counter_asset : 'no')))))),
+    h('div', { class: 'hint' }, q.model + ' Pools paired with other long-tail tokens are not counted as exit liquidity.'), src(q.sources)));
+
+  out.push(evidenceCard(r.evidence));
+  return out;
+}
+
+function render(nodes) { const r = $('results'); r.replaceChildren(...nodes.flat()); r.style.display = 'block'; r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+async function runToken() {
+  const mint = $('mint').value.trim(), amount = $('amount').value.trim().replace(/,/g, '');
+  if (!mint || !amount) return showError('Enter a token mint and the amount you hold — or tap a 1-click example.');
+  showError(''); busy(true, 'Fetching live CoinGecko pools, holders, trades and a Jupiter quote…');
+  try { render(auditView(await api('/api/audit?mint=' + encodeURIComponent(mint) + '&amount=' + encodeURIComponent(amount)))); }
+  catch (e) { showError(e.message); } finally { busy(false); }
+}
+async function runWallet() {
+  const w = $('wallet').value.trim();
+  if (!w) return showError('Paste a Solana wallet address.');
+  showError(''); busy(true, 'Reading balances from Solana RPC and auditing the largest positions…');
+  try {
+    const r = await api('/api/wallet?address=' + encodeURIComponent(w) + '&top=' + encodeURIComponent($('top').value));
+    const nodes = [h('section', { class: 'card' },
+      h('h2', {}, 'Wallet portfolio', h('small', {}, h('a', { href: r.wallet.solscan }, short(r.wallet.address) + ' on Solscan ↗'))),
+      h('div', { class: 'cmp' },
+        h('div', {}, h('span', {}, 'Audited tokens · paper'), h('b', {}, usd(r.portfolio.paper_value_usd))),
+        h('div', {}, h('span', {}, 'Audited tokens · exit'), h('b', {}, usd(r.portfolio.realizable_exit_usd))),
+        h('div', {}, h('span', {}, 'Haircut'), h('b', { class: r.portfolio.haircut_pct > 5 ? 'neg' : '' }, pct(r.portfolio.haircut_pct))),
+        h('div', {}, h('span', {}, 'Worst trap score'), h('b', {}, r.portfolio.worst_trap_score ?? NA))),
+      h('div', { class: 'cmp', style: 'margin-top:10px' },
+        h('div', {}, h('span', {}, 'Native SOL'), h('b', {}, r.native_sol && r.native_sol.available ? r.native_sol.sol.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' SOL' : NA)),
+        h('div', {}, h('span', {}, 'SOL value'), h('b', {}, r.native_sol && r.native_sol.available ? usd(r.native_sol.value_usd) : NA)),
+        h('div', {}, h('span', {}, 'Wallet total (paper)'), h('b', {}, usd(r.portfolio.total_paper_value_usd))),
+        h('div', {}, h('span', {}, 'Wallet total (after exit)'), h('b', {}, usd(r.portfolio.total_after_exit_usd)))),
+      h('div', { class: 'src' }, r.native_sol && r.native_sol.available
+        ? 'Native SOL: Solana RPC getBalance × CoinGecko SOL price ' + usd(r.native_sol.price_usd) + ' · sources ' + r.native_sol.sources.join(' · ')
+        : 'Native SOL ' + NA + (r.native_sol && r.native_sol.reason ? ': ' + r.native_sol.reason : '')),
+      (r.hard_assets || []).length ? h('div', { class: 'hint' }, 'Exit assets held: ' + r.hard_assets.map((a) => a.amount.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + a.symbol + ' (' + usd(a.value_usd) + ')').join(' · ')) : null,
+      h('div', { class: 'hint' }, r.wallet.token_accounts_with_balance + ' token balances · ' + r.wallet.priced_tokens + ' priced · ' + r.wallet.unpriced_tokens + ' unpriced. ' + r.portfolio.note),
+      r.positions.length ? h('div', { class: 'tblw', style: 'margin-top:10px' }, h('table', { style: 'min-width:0' }, h('thead', {}, h('tr', {}, h('th', {}, 'Token'), h('th', {}, 'Paper'), h('th', {}, 'Exit'), h('th', {}, 'Haircut'), h('th', {}, 'Trap'))),
+        h('tbody', {}, r.positions.map((p) => p.error
+          ? h('tr', {}, h('td', {}, p.token.symbol || short(p.token.mint)), h('td', { colspan: '4' }, 'audit failed: ' + p.error))
+          : h('tr', {}, h('td', {}, p.token.symbol), h('td', {}, usd(p.exit.paper_value_usd)), h('td', {}, usd(p.exit.realizable_exit_usd)), h('td', {}, pct(p.exit.haircut_pct)), h('td', { style: 'color:' + bandColor(p.trap_score.band) + ';font-weight:700', title: p.trap_score.band_label }, p.trap_score.score ?? NA)))))) : h('div', { class: 'hint' }, 'No priced SPL token positions found in this wallet.'))];
+    nodes.push(evidenceCard(r.evidence, 'Wallet evidence'));
+    for (const p of r.positions) if (!p.error) nodes.push(h('h2', { style: 'margin:22px 4px 10px;font-size:16px' }, 'Position: ' + p.token.symbol), auditView(p));
+    render(nodes);
+  } catch (e) { showError(e.message); } finally { busy(false); }
+}
+
+function pickChip(t) {
+  return h('button', { class: 'chip', title: t.name + ' · pool ' + usd0(t.pool_reserve_usd), onclick: () => { $('mint').value = t.mint; $('amount').focus(); } }, h('b', {}, t.symbol), ' ' + usd0(t.pool_reserve_usd) + ' pool');
+}
+async function loadPicks() {
+  try {
+    const d = await api('/api/trending');
+    $('examples').replaceChildren(...(d.examples.length ? d.examples.map((x) => h('button', { class: 'chip ex', onclick: () => { $('mint').value = x.mint; $('amount').value = x.amount; runToken(); } }, '▶ ', h('b', {}, x.label))) : [h('span', { class: 'hint' }, 'examples ' + NA)]));
+    const seen = new Set(); const all = [...d.trending, ...d.thin_liquidity].filter((t) => { const k = String(t.symbol).toLowerCase(); return !seen.has(t.mint) && !seen.has(k) && seen.add(t.mint) && seen.add(k); }).slice(0, 14);
+    $('picks').replaceChildren(...(all.length ? all.map(pickChip) : [h('span', { class: 'hint' }, 'quick picks ' + NA)]));
+  } catch (e) {
+    $('examples').replaceChildren(h('span', { class: 'hint' }, 'Live examples ' + NA + ': ' + e.message));
+    $('picks').replaceChildren(h('span', { class: 'hint' }, 'Quick picks ' + NA));
+  }
+}
+function tab(which) {
+  $('tabToken').classList.toggle('on', which === 'token'); $('tabWallet').classList.toggle('on', which === 'wallet');
+  $('paneToken').style.display = which === 'token' ? 'block' : 'none'; $('paneWallet').style.display = which === 'wallet' ? 'block' : 'none';
+}
+$('tabToken').onclick = () => tab('token'); $('tabWallet').onclick = () => tab('wallet');
+$('runToken').onclick = runToken; $('runWallet').onclick = runWallet;
+for (const id of ['mint', 'amount']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') runToken(); });
+$('wallet').addEventListener('keydown', (e) => { if (e.key === 'Enter') runWallet(); });
+loadPicks();
+</script>
+</body>
+</html>
