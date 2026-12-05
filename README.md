@@ -4,7 +4,7 @@
 
 **🟢 Live demo (no install, works on phone): https://bgbug22.github.io/exitguard/** — the real dashboard replaying captured audits (snapshot data, timestamped; run locally for live data).
 
-**▶ Demo video (2 min): https://youtu.be/fXBSAFK2MeA**
+**▶ Narrated demo video (2:44, English voice-over): https://youtu.be/ch6TYbtXFR0**
 
 > **Powered by CoinGecko API** — all market, pool, holder and trade data: *Data by Coingecko API*.
 
