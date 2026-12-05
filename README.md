@@ -2,6 +2,8 @@
 
 **What can you *really* exit with?** ExitGuard is an agent that audits long-tail Solana token positions and answers the question a price chart cannot: *if I sell this bag now, how many dollars actually come out?*
 
+**▶ Demo video (2 min): https://youtu.be/fXBSAFK2MeA**
+
 > **Powered by CoinGecko API** — all market, pool, holder and trade data: *Data by Coingecko API*.
 
 Built for the **Long Tail: CoinGecko API x Solana** hackathon (track: AI Agents). Built since **1 Dec 2026**. MIT licensed.
