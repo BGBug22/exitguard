@@ -34,6 +34,9 @@
   (`window.EXITGUARD_DEMO`) so the static page replays snapshots; the hosted page makes no API calls and holds no key.
 - Headless check of the demo (1280x720 and 390x844): 4 examples + quick picks + wallet render, no horizontal overflow, unknown mint shows a
   "run locally" message.
+- Pages enabled from `main` / `docs`: https://bgbug22.github.io/exitguard/ returns 200 and is byte-identical to `docs/index.html`.
+- Narrated demo video (English voice-over, 2:44, 1280x720) re-recorded against live data with the app calling pro-api directly; kept outside the repo.
+- LICENSE is now the plain MIT text so GitHub detects it.
 
 ## Not done / to decide
 - Superteam Earn submission (deadline 15 Dec 23:59 UTC); video upload to a public host.
